@@ -1,7 +1,8 @@
 return {
 	{'williamboman/mason.nvim', opts = {}},
 	{'williamboman/mason-lspconfig.nvim', opts = {
-		-- we enable servers explicitly in nvim-lspconfig's config below
+		-- default is true (mason enables everything it installed, incl. names
+		-- that are not lsp/ configs); servers are enabled explicitly below
 		automatic_enable = false,
 		ensure_installed = {
 			-- ghcup's GHC; HLS is installed via ghcup instead
@@ -40,6 +41,11 @@ return {
 				},
 			})
 
+			-- clangd/gopls ship filetypes that no ftplugin or syntax file in the
+			-- runtime defines (c.doxygen, cpp.doxygen, gotmpl) -> keep the real ones
+			vim.lsp.config('clangd', { filetypes = { 'c', 'cpp', 'objc', 'objcpp', 'cuda' } })
+			vim.lsp.config('gopls', { filetypes = { 'go', 'gomod', 'gowork' } })
+
 			-- make lua_ls aware of the `vim` global
 			vim.lsp.config('lua_ls', {
 				settings = {
@@ -55,10 +61,30 @@ return {
 			vim.lsp.enable({
 				'hls', 'jdtls', 'bashls', 'pyright', 'rust_analyzer',
 				'clangd', 'gopls', 'lua_ls', 'ts_ls', 'html', 'cssls',
-				'tinymist', 'fish_lsp', 'nil_ls', 'dartls',
+				'tinymist', 'fish_lsp', 'nil_ls', 'ada_ls',
 			})
+
+			-- only enable the dart server when the flake actually provides dart,
+			-- otherwise `:checkhealth vim.lsp` warns about a missing executable
+			if vim.fn.executable('dart') == 1 then
+				vim.lsp.enable('dartls')
+			end
+
+			-- agda_ls (`als`) comes from the week_11 Agda flake (direnv), not
+			-- mason. nvim-agda does the interactive goal workflow; als adds
+			-- hover/completion/definitions. als fires a server->client
+			-- semanticTokens request on attach that nvim has no handler for;
+			-- register a no-op both globally and per-client to keep :messages
+			-- clean (highlighting comes from nvim-agda anyway)
+			vim.lsp.handlers['textDocument/semanticTokens/full'] = function() end
+			vim.lsp.config('agda_ls', {
+				handlers = {
+					['textDocument/semanticTokens/full'] = function() end,
+				},
+			})
+			if vim.fn.executable('als') == 1 then
+				vim.lsp.enable('agda_ls')
+			end
 		end,
 	},
-	{'hrsh7th/cmp-nvim-lsp'},
-	{'hrsh7th/nvim-cmp'}
 }
