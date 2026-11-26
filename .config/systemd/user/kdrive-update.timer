@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily kDrive AppImage update check
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=30m
+# Catch up if the machine was off/asleep at the scheduled time
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,8 @@
+[Unit]
+Description=Update the kDrive AppImage to the latest version
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/kdrive-update
+# Never fight the network at boot; the timer has randomized delay anyway
+Nice=10
