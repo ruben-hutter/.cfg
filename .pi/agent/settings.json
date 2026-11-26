@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.5.2",
+  "lastChangelogVersion": "1.6.1",
   "theme": "catppuccin-mocha",
   "packages": [
     "npm:catppuccin-pi-theme",
@@ -11,6 +11,9 @@
   "enabledModels": [
     "zai/auto",
     "zai/glm-5.3-flash",
-    "zai/glm-5.3"
+    "zai/glm-5.3",
+    "fhnw-cybersec/deepseek-v4.1-flash-1017",
+    "fhnw-cybersec/qwen3.8-flash-next-strix",
+    "fhnw-cybersec/glm-5.3-flash-nvfp4"
   ]
 }

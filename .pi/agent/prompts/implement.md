@@ -1,0 +1,1 @@
+/home/ruben/.pi/agent/install/releases/1.6.1/node_modules/@earendil-works/pi-coding-agent/examples/extensions/subagent/prompts/implement.md
