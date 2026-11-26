@@ -268,7 +268,7 @@ image/x-xcf=gimp.desktop
 image/x-xpixmap=org.gnome.eog.desktop
 inode/directory=org.gnome.Nautilus.desktop
 misc/ultravox=org.gnome.Totem.desktop
-text/calendar=evolution.desktop
+text/calendar=net.thunderbird.Thunderbird.desktop
 text/csv=onlyoffice-desktopeditors.desktop
 text/directory=evolution.desktop
 text/google-video-pointer=org.gnome.Totem.desktop
@@ -358,6 +358,9 @@ x-scheme-handler/unknown=app.zen_browser.zen.desktop
 x-scheme-handler/uvox=org.gnome.Totem.desktop
 x-scheme-handler/zcode=zcode.desktop
 application/x-shellscript=dev.zed.Zed.desktop
+x-scheme-handler/calendar=net.thunderbird.Thunderbird.desktop
+x-scheme-handler/webcal=net.thunderbird.Thunderbird.desktop
+x-scheme-handler/webcals=net.thunderbird.Thunderbird.desktop
 
 [Added Associations]
 application/json=dev.zed.Zed.desktop;
@@ -395,5 +398,9 @@ application/vnd.openxmlformats-officedocument.wordprocessingml.document=onlyoffi
 application/vnd.openxmlformats-officedocument.presentationml.presentation=onlyoffice-desktopeditors.desktop;
 text/csv=onlyoffice-desktopeditors.desktop;
 application/x-shellscript=dev.zed.Zed.desktop;
+text/calendar=net.thunderbird.Thunderbird.desktop;
+x-scheme-handler/calendar=net.thunderbird.Thunderbird.desktop;
+x-scheme-handler/webcal=net.thunderbird.Thunderbird.desktop;
+x-scheme-handler/webcals=net.thunderbird.Thunderbird.desktop;
 
 [Removed Associations]

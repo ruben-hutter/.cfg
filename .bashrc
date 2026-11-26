@@ -29,3 +29,6 @@ eval "$(fzf --bash)"
 
 # Enable direnv (auto-activate nix dev shells via .envrc)
 eval "$(direnv hook bash)"
+
+# Bend (installed via bend-lang.com installer)
+export PATH="$HOME/.bend/bin:$PATH"
