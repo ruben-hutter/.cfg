@@ -38,6 +38,7 @@ path=(
     $HOME/.cabal/bin
     $HOME/.juliaup/bin
     $PNPM_HOME
+    $HOME/.docker/sbx/bin
     $HOME/.opencode/bin
     $HOME/.local/share/JetBrains/Toolbox/scripts
     $path
@@ -49,3 +50,7 @@ path=(
 
 # --- Rustup ---
 [[ -f $HOME/.cargo/env ]] && . $HOME/.cargo/env
+
+# --- Docker Sandboxes CLI (sbx) ---
+path=("$HOME/.docker/sbx/bin" $path)
+export PATH

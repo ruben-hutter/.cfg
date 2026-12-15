@@ -35,8 +35,28 @@
 .wget-hsts
 .dmrc
 
+# opencode: local share-server password and herdr-managed integration files
+.config/opencode/service.json
+.config/opencode/tui.jsonc
+.config/opencode/herdr-tui-session.js
+.config/opencode/herdr-opencode/
+.config/opencode/plugins/herdr-agent-state.js
+
 # plugin managers manage their own clones
 .config/tmux/plugins/
+.zsh/plugins/
+
+# matugen (wallpaper) generated theme outputs — regenerated per background
+.config/alacritty/dank-theme.toml
+.config/gtk-3.0/assets
+.config/hypr/dms/
+.config/nwg-panel/icons_color/
+.config/nwg-panel/icons_dark/
+.config/nwg-panel/icons_light/
+.config/qt5ct/colors/
+.config/qt6ct/colors/
+.config/superfile/theme/
+.config/zed/themes/
 
 # pi agent: secrets, private logs, and machine-regenerated state (.cfg syncs config only)
 .pi/agent/auth.json
@@ -45,6 +65,5 @@
 .pi/agent/npm/
 .pi/agent/models-store.json
 .pi/agent/trust.json
-.pi/agent/extensions/gondolin/node_modules/
 .pi/agent/extensions/herdr-agent-state.ts
 .pi/TASK.md

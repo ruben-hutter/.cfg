@@ -1,0 +1,7 @@
+[Unit]
+Description=Keep tailscale WireGuard sessions warm (buba)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/tailscale ping --c 1 100.64.0.4
+ExecStart=/usr/bin/tailscale ping --c 1 100.64.0.1

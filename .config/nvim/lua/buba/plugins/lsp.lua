@@ -70,18 +70,39 @@ return {
 				vim.lsp.enable('dartls')
 			end
 
+			-- als advertises semanticTokensProvider but does not implement the
+			-- plain textDocument/semanticTokens/full request (it warns on its
+			-- own stdout). nvim-agda owns Agda highlighting anyway, so delete
+			-- the provider capability — the sanctioned opt-out; the capability
+			-- activation in Client:on_attach runs after us (vim.schedule).
+			local grp = vim.api.nvim_create_augroup('buba.lsp.agda_ls', { clear = true })
+			vim.api.nvim_create_autocmd('LspAttach', {
+				group = grp,
+				callback = function(args)
+					local client = vim.lsp.get_client_by_id(args.data.client_id)
+					if client and client.name == 'agda_ls' then
+						-- als advertises (advertised + dynamic-registered) the
+						-- semanticTokens capability but never implements the plain
+						-- textDocument/semanticTokens/full request — it logs
+						-- "no handler for:" to its own stdout on every request.
+						-- nvim-agda owns Agda highlighting, so force the builtin
+						-- highlighter off for this client; the scheduled capability
+						-- activation in Client:on_attach then skips it entirely.
+						client.capabilities.semanticTokensProvider = nil
+						local sm = client.supports_method
+						client.supports_method = function(cl, method, bufnr)
+							if method:find('^textDocument/semanticTokens') or method:find('^workspace/semanticTokens') then
+								return false
+							end
+							return sm(cl, method, bufnr)
+						end
+					end
+				end,
+			})
+
 			-- agda_ls (`als`) comes from the week_11 Agda flake (direnv), not
 			-- mason. nvim-agda does the interactive goal workflow; als adds
-			-- hover/completion/definitions. als fires a server->client
-			-- semanticTokens request on attach that nvim has no handler for;
-			-- register a no-op both globally and per-client to keep :messages
-			-- clean (highlighting comes from nvim-agda anyway)
-			vim.lsp.handlers['textDocument/semanticTokens/full'] = function() end
-			vim.lsp.config('agda_ls', {
-				handlers = {
-					['textDocument/semanticTokens/full'] = function() end,
-				},
-			})
+			-- hover/completion/definitions.
 			if vim.fn.executable('als') == 1 then
 				vim.lsp.enable('agda_ls')
 			end

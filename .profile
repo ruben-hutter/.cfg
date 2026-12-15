@@ -47,3 +47,9 @@ case ":$PATH:" in
     *":$HOME/.local/share/JetBrains/Toolbox/scripts:"*) ;;
     *) export PATH="$PATH:$HOME/.local/share/JetBrains/Toolbox/scripts" ;;
 esac
+
+# Docker Sandboxes CLI (sbx)
+case ":$PATH:" in
+    *":$HOME/.docker/sbx/bin:"*) ;;
+    *) [ -d "$HOME/.docker/sbx/bin" ] && export PATH="$HOME/.docker/sbx/bin:$PATH" ;;
+esac
