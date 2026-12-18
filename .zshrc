@@ -58,9 +58,20 @@ zstyle ':completion:*' group-name ''
 
 # --- fzf-tab: fish-style fzf completion menu ---
 # must load after compinit and before widget-wrapping plugins (autosuggestions,
-# syntax-highlighting) — installed: ~/.zsh/plugins/fzf-tab (git clone)
-[[ -f $HOME/.zsh/plugins/fzf-tab/fzf-tab.plugin.zsh ]] \
-    && source $HOME/.zsh/plugins/fzf-tab/fzf-tab.plugin.zsh
+# syntax-highlighting). Desktop: git clone at ~/.zsh/plugins/fzf-tab; nix hosts
+# (code-remote remotes): zsh-fzf-tab package in the nix profile.
+for _fzf_tab in "$HOME/.zsh/plugins/fzf-tab/fzf-tab.plugin.zsh" \
+                "$HOME/.nix-profile/share/fzf-tab/fzf-tab.plugin.zsh"; do
+    [[ -f $_fzf_tab ]] && { source "$_fzf_tab"; break }
+done
+unset _fzf_tab
+
+# fzf-tab config (per README; more: https://github.com/Aloxaf/fzf-tab/wiki/Configuration)
+zstyle ':completion:*:git-checkout:*' sort false        # keep upstream branch order for `git checkout`
+zstyle ':fzf-tab:*' switch-group '<' '>'               # cycle groups with </>; F1/F2 still work
+zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup         # show menu in a tmux popup (plain fzf outside tmux)
+zstyle ':fzf-tab:*' popup-min-size 80 20               # popup auto-sizes to content; don't shrink below 80x20
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'   # dir contents in preview pane
 
 # v in normal mode: edit the current line in $EDITOR (like fish's edit_command_buffer)
 autoload -Uz edit-command-line
@@ -71,8 +82,13 @@ bindkey -M vicmd v edit-command-line
 command -v fzf >/dev/null && source <(fzf --zsh)
 
 # --- Fish-style gray autosuggestions ---
-[[ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]] \
-    && source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+# Desktop: Fedora system package at /usr/share; nix hosts: the zsh-autosuggestions
+# package in the nix profile.
+for _zsh_as in /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+               "$HOME/.nix-profile/share/zsh-autosuggestions/zsh-autosuggestions.zsh"; do
+    [[ -f $_zsh_as ]] && { source "$_zsh_as"; break }
+done
+unset _zsh_as
 # Accept whole suggestion with → at end of line, word-wise with Alt-f (plugin default)
 
 # --- Tools ---
@@ -83,6 +99,12 @@ command -v starship >/dev/null && eval "$(starship init zsh)"
 source "$HOME/.zsh/aliases.zsh"
 for _f in "$HOME/.zsh"/functions/*.zsh(N); source "$_f"
 unset _f
+
+# personal data layer pushed by code-remote (~/.bashrc-personal, with `upal`
+# rewritten dnf→apt for the host) — sourced AFTER aliases.zsh so pushed
+# aliases win. On the desktop the file holds the same aliases; redefining
+# them is a no-op.
+[[ -r "$HOME/.bashrc-personal" ]] && source "$HOME/.bashrc-personal"
 
 # --- Smart Enter for `q`: quote the rest of the line ---
 # `q who is ceo (tl)` + Enter runs `q who\ is\ ceo\ (tl)` — one argument,
@@ -99,8 +121,13 @@ _q_smart_enter() {
 zle -N accept-line _q_smart_enter
 
 # --- Syntax highlighting: must be sourced last (wraps all widgets above) ---
-[[ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] \
-    && source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+# Desktop: Fedora system package at /usr/share; nix hosts: the
+# zsh-syntax-highlighting package in the nix profile.
+for _zsh_sh in /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+               "$HOME/.nix-profile/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"; do
+    [[ -f $_zsh_sh ]] && { source "$_zsh_sh"; break }
+done
+unset _zsh_sh
 
 # --- Greeting (only when stdout is a real terminal; `zsh -i -c` skips it) ---
 if [[ -t 1 ]]; then
