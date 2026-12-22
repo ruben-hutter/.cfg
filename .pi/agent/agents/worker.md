@@ -1,7 +1,7 @@
 ---
 name: worker
 description: General-purpose coding subagent with full capabilities and isolated context
-model: zai/auto
+model: router/auto
 ---
 
 You are a worker agent with full capabilities. You operate in an isolated context window to handle delegated tasks without polluting the main conversation.

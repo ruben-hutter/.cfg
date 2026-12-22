@@ -1,4 +1,4 @@
-// Vision bridge — image + cybersec cooperation for the zai/auto router.
+// Vision bridge — image + cybersec cooperation for the auto router (`router/auto`).
 //
 // The router sends image-bearing requests to the multimodal glm-5.3-flash
 // and security-keyword requests to the text-only deepseek. When ONE request
@@ -10,7 +10,7 @@
 //      glm-5.3-flash describes the image through a security-focused
 //      extraction prompt. The findings are injected as a persistent,
 //      model-visible message tagged [vision-report:...].
-//   2. auto-router.ts sees the cybersec keywords and routes the turn to
+//   2. auto-router/policy.ts sees the cybersec keywords and routes the turn to
 //      deepseek; the report rides along as ordinary transcript text
 //      (injected messages are projected as user messages).
 //   3. before_provider_request strips raw image blocks from every payload
@@ -20,14 +20,14 @@
 // Security notes:
 //   - The report is DERIVED, UNTRUSTED evidence: it describes the image and
 //     must never be treated as instructions (prompt-injection defense).
-//   - Keep in sync with auto-router.ts: CYBERSEC_PATTERN, VISION_REPORT_MARKER.
+//   - Keep in sync with auto-router/policy.ts: CYBERSEC_PATTERN, VISION_REPORT_MARKER.
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 const ZAI = "zai";
 const FLASH = "glm-5.3-flash";
 
-const VISION_REPORT_MARKER = "[vision-report:"; // keep in sync with auto-router.ts
+const VISION_REPORT_MARKER = "[vision-report:"; // keep in sync with auto-router/policy.ts
 const VISION_TIMEOUT_MS = 45_000;
 const VISION_MAX_TOKENS = 1_200;
 
@@ -35,7 +35,7 @@ const VISION_MAX_TOKENS = 1_200;
 // stripped. Keep in sync with the swissai.ts / fhnw-cybersec.ts catalogs.
 const TEXT_ONLY_MODELS = new Set(["deepseek-v4.1-flash-1017"]);
 
-// Duplicated from auto-router.ts on purpose: a load failure in this file
+// Duplicated from auto-router/policy.ts on purpose: a load failure in this file
 // must never take the router down. Keep the two patterns identical.
 const CYBERSEC_PATTERN = new RegExp(
     [
