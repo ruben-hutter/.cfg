@@ -5,4 +5,4 @@ SETUVAR --export MOZ_ENABLE_WAYLAND:1
 SETUVAR --export OZONE_PLATFORM_HINT:wayland
 SETUVAR --export XDG_SESSION_TYPE:wayland
 SETUVAR --export XWAYLAND_NO_GLAMOR:1
-SETUVAR __fish_initialized:3800
+SETUVAR __fish_initialized:4300

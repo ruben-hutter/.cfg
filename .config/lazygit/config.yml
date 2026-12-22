@@ -1,3 +1,4 @@
 gui:
   skipRewordInEditorWarning: true
 promptToReturnFromSubprocess: false
+disableUpdateChecks: true
