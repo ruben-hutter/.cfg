@@ -23,12 +23,24 @@ export XWAYLAND_NO_GLAMOR=1
 
 # --- Environment ---
 export EDITOR=nvim
+export VISUAL=nvim
 [[ -n $XDG_RUNTIME_DIR ]] && export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
-export PNPM_HOME="$HOME/.local/share/pnpm"
+
+# --- Nix (the shipped POSIX script handles PATH/NIX_PROFILES/XDG_DATA_DIRS) ---
+# Sourced before the PATH block so its prepends can't jump ahead of user dirs;
+# `typeset -U` below absorbs the duplicate.
+[[ -e /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ]] \
+    && . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+
+# --- Rustup (no-op if ~/.cargo/bin is already in PATH) ---
+[[ -f $HOME/.cargo/env ]] && . $HOME/.cargo/env
 
 # --- PATH (deduped; `typeset -U` keeps it that way) ---
+# Single source of truth for ordering: user dirs go in front of everything the
+# scripts above prepended (nix profiles, system dirs).
 typeset -U path PATH
 path=(
+    $HOME/.docker/sbx/bin
     $HOME/.pi/agent/bin
     $HOME/.local/bin
     $HOME/scripts
@@ -37,20 +49,8 @@ path=(
     $HOME/.ghcup/bin
     $HOME/.cabal/bin
     $HOME/.juliaup/bin
-    $PNPM_HOME
-    $HOME/.docker/sbx/bin
+    $HOME/.local/share/pnpm
     $HOME/.opencode/bin
     $HOME/.local/share/JetBrains/Toolbox/scripts
     $path
 )
-
-# --- Nix (the shipped POSIX script handles PATH/NIX_PROFILES/XDG_DATA_DIRS) ---
-[[ -e /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ]] \
-    && . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
-
-# --- Rustup ---
-[[ -f $HOME/.cargo/env ]] && . $HOME/.cargo/env
-
-# --- Docker Sandboxes CLI (sbx) ---
-path=("$HOME/.docker/sbx/bin" $path)
-export PATH

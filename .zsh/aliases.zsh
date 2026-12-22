@@ -31,9 +31,10 @@ alias rebuild='sudo nixos-rebuild switch --flake ~/nixos-config#nixos'  # NixOS 
 # yubikey oath codes
 alias ykcode='ykman oath accounts code'
 
-# neovim / lazygit
+# code
 alias nv='nvim'
 alias lg='lazygit'
+alias ld='lazydocker'
 
 # lazygit for the dotfiles bare repo (~/.cfg)
 alias conflg='lazygit --git-dir $HOME/.cfg --work-tree $HOME'
