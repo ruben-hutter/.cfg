@@ -82,9 +82,10 @@ bindkey -M vicmd v edit-command-line
 command -v fzf >/dev/null && source <(fzf --zsh)
 
 # --- Fish-style gray autosuggestions ---
-# Desktop: Fedora system package at /usr/share; nix hosts: the zsh-autosuggestions
-# package in the nix profile.
+# Desktop: Fedora system package at /usr/share; arch distrobox: /usr/share/zsh/plugins;
+# nix hosts (code-remote remotes): zsh-autosuggestions package in the nix profile.
 for _zsh_as in /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+               /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh \
                "$HOME/.nix-profile/share/zsh-autosuggestions/zsh-autosuggestions.zsh"; do
     [[ -f $_zsh_as ]] && { source "$_zsh_as"; break }
 done
@@ -121,9 +122,10 @@ _q_smart_enter() {
 zle -N accept-line _q_smart_enter
 
 # --- Syntax highlighting: must be sourced last (wraps all widgets above) ---
-# Desktop: Fedora system package at /usr/share; nix hosts: the
-# zsh-syntax-highlighting package in the nix profile.
+# Desktop: Fedora system package at /usr/share; arch distrobox: /usr/share/zsh/plugins;
+# nix hosts: the zsh-syntax-highlighting package in the nix profile.
 for _zsh_sh in /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+               /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
                "$HOME/.nix-profile/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"; do
     [[ -f $_zsh_sh ]] && { source "$_zsh_sh"; break }
 done

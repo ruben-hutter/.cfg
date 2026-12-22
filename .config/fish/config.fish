@@ -11,8 +11,10 @@ if status is-interactive
     # Set fish vi key bindings
     fish_user_key_bindings
 
-    # Print fastfetch
-    fastfetch
+    # Print fastfetch (not installed in every container)
+    if type -q fastfetch
+        fastfetch
+    end
 
     # Print walrus stats
     walrus show -p month
@@ -23,8 +25,11 @@ if status is-interactive
     # Set up fzf key bindings
     fzf --fish | source
 
-    # Enable direnv
-    eval (direnv hook fish)
+    # Enable direnv (pipe to `source`, not `eval`: eval joins the hook into one
+    # line, so any `#` comment in newer direnv hooks comments out the rest)
+    if type -q direnv
+        direnv hook fish | source
+    end
 
     # Nix Daemon
     if test -e /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.fish

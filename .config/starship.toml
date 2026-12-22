@@ -1,5 +1,5 @@
 format = '''
-$directory$git_branch$rust$python
+${custom.distrobox}$directory$git_branch$rust$python
 $character'''
 
 palette = 'colors'
@@ -21,6 +21,15 @@ color9 = '#cbc1e9'
 success_symbol = "[>](color9 bold)"
 error_symbol = "[x](@{error})"
 vicmd_symbol = "[<](#f9e2af)"
+
+# Distrobox container badge: shows “📦 <container>” when inside a distrobox
+# (CONTAINER_ID is injected by `distrobox enter`; empty on the host, so the
+# badge disappears there).
+[custom.distrobox]
+command = 'printf "%s" "$CONTAINER_ID"'
+when = '[ -n "$CONTAINER_ID" ]'
+description = "Show the distrobox container name"
+format = '[📦 $output ](fg:#f9e2af bold)'
 
 [directory]
 #format = "[](fg:color1 bg:color4)[󰉋](bg:color1 fg:color2)[ ](fg:color1 bg:color4)[$path ](fg:color3 bg:color4)[ ](fg:color4)"
