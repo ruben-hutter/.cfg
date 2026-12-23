@@ -9,14 +9,16 @@
  *
  * Neovim (lua/buba/pi.lua) connects and writes a single-line JSON payload:
  *
- *   { "action": "explain" | "refactor" | "tests" | "custom" | "draft",
+ *   { "action": "explain" | "refactor" | "custom" | "draft",
  *     "instruction": "...", "file": "/abs/path.ts", "start": 42, "end": 58,
  *     "lang": "typescript", "code": "...", "note": "...", "projectRoot": "/..." }
  *
  * The extension formats a prompt (code block + file:lines reference) and either
  * sends it as a user message (queued as follow-up while the agent is busy) or,
  * for "draft", places it in the TUI editor without sending so you can finish
- * the prompt yourself. A one-line JSON ack is written back to nvim.
+ * the prompt yourself. "draft" may carry an instruction (nvim's ask → draft
+ * hand-off pre-fills what was typed there). A one-line JSON ack is written
+ * back to nvim.
  *
  * Lifecycle: the server is created in the `session_start` handler and torn down
  * in `session_shutdown` (fires on quit, /new, /resume, /fork, reload). Stale
@@ -31,7 +33,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 interface NvimPayload {
-	action: "explain" | "refactor" | "tests" | "custom" | "draft";
+	action: "explain" | "refactor" | "custom" | "draft";
 	instruction?: string;
 	file?: string;
 	start?: number;
@@ -118,11 +120,6 @@ function formatMessage(payload: NvimPayload, cwd: string): string {
 		case "refactor":
 			parts.push(
 				`Refactor this section. Read \`${rel}\` for full context, then apply the refactor directly to the file.`,
-			);
-			break;
-		case "tests":
-			parts.push(
-				`Write tests for this code. Read \`${rel}\` for context and follow the project's existing test conventions.`,
 			);
 			break;
 		case "draft":

@@ -5,6 +5,17 @@
 --   $XDG_RUNTIME_DIR/pi-bridge/nvim-<sha256(realpath(cwd))[:16]>.sock
 -- Start `pi` in the project root, select code in visual mode, hit <leader>i…
 -- Keymaps live in lua/buba/remap.lua.
+--
+-- Actions:
+--   explain   selection + fixed "explain this" prompt
+--   refactor  prompts for an optional note ("how I want it refactored"),
+--             then sends selection + note (empty input = plain refactor)
+--   ask       floating multi-line prompt inside nvim — a real vim buffer:
+--               Esc drops to normal mode, dd/cw/v… all work for editing
+--               <C-s> (insert) or <C-s>/<CR> (normal/visual)  send it to pi
+--               <C-e>  move prompt into pi's editor unsent (keep editing there)
+--               <Esc> (from normal mode)  exit without sending
+--   draft     paste the selection into pi's editor without sending
 
 local M = {}
 
@@ -84,27 +95,33 @@ local function get_selection(visual)
 	return code, 1, n, note
 end
 
-local function build_payload(action, instruction, visual)
+-- Capture the selection (or whole buffer) at keypress time, before any prompt
+-- UI opens and possibly disturbs marks/cursor.
+local function capture(visual)
 	local code, sl, el, note = get_selection(visual)
 	if not code then
-		return nil, note
+		vim.notify("pi: " .. (note or "nothing to send"), vim.log.levels.WARN, { title = "pi" })
+		return nil
 	end
+	return { code = code, start = sl, ["end"] = el, note = note }
+end
 
+local function build_payload(action, instruction, sel)
 	local file = vim.api.nvim_buf_get_name(0)
 	local payload = {
 		action = action,
 		file = file ~= "" and file or nil,
-		start = sl,
-		["end"] = el,
+		start = sel.start,
+		["end"] = sel["end"],
 		lang = vim.bo.filetype ~= "" and vim.bo.filetype or nil,
-		code = code,
+		code = sel.code,
 		instruction = instruction,
 		projectRoot = (realpath(uv.cwd()) or uv.cwd()),
 	}
 
 	local notes = {}
-	if note then
-		table.insert(notes, note)
+	if sel.note then
+		table.insert(notes, sel.note)
 	end
 	if vim.bo.modified and file ~= "" then
 		table.insert(notes, "buffer has unsaved changes; the code block reflects the current buffer state")
@@ -113,7 +130,7 @@ local function build_payload(action, instruction, visual)
 		payload.note = table.concat(notes, "; ")
 	end
 
-	return vim.json.encode(payload), nil
+	return vim.json.encode(payload)
 end
 
 -- Connect to the bridge socket, send payload + "\n", wait for the JSON ack.
@@ -177,14 +194,8 @@ local function send_over_socket(payload, on_ack)
 	end)
 end
 
-function M.send(action, instruction, visual)
-	local encoded, problem = build_payload(action, instruction, visual)
-	if not encoded then
-		vim.notify("pi: " .. (problem or "nothing to send"), vim.log.levels.WARN, { title = "pi" })
-		return
-	end
-
-	send_over_socket(encoded, function(ack, finish)
+local function send_payload(action, instruction, sel)
+	send_over_socket(build_payload(action, instruction, sel), function(ack, finish)
 		if not ack.ok then
 			finish("bridge error: " .. tostring(ack.error), vim.log.levels.ERROR)
 			return
@@ -199,28 +210,147 @@ function M.send(action, instruction, visual)
 	end)
 end
 
+-- Floating multi-line prompt for ask. on_done(choice, text) fires once with
+-- choice "send" | "draft" | nil (cancelled) and the typed text.
+local function prompt_window(on_done)
+	local buf = vim.api.nvim_create_buf(false, true)
+	vim.bo[buf].buftype = "nofile"
+	vim.bo[buf].bufhidden = "wipe"
+	vim.bo[buf].swapfile = false
+	vim.bo[buf].formatoptions = ""
+
+	local width = math.max(40, math.floor(math.min(vim.o.columns * 0.7, 100)))
+	local height = math.max(5, math.floor(math.min(vim.o.lines * 0.3, 12)))
+
+	local win = vim.api.nvim_open_win(buf, true, {
+		relative = "editor",
+		width = width,
+		height = height,
+		row = math.floor((vim.o.lines - height) / 2) - 1,
+		col = math.floor((vim.o.columns - width) / 2),
+		style = "minimal",
+		border = "rounded",
+		title = " pi: <C-s>/<CR> send · <C-e> edit in pi · <Esc> exit ",
+		title_pos = "center",
+	})
+
+	local done = false
+	local choice, text = nil, nil
+
+	local function current_text()
+		local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		while #lines > 0 and vim.trim(lines[#lines]) == "" do
+			table.remove(lines)
+		end
+		local joined = table.concat(lines, "\n")
+		return joined ~= "" and joined or nil
+	end
+
+	local function finish(c)
+		if done then
+			return
+		end
+		done = true
+		choice = c
+		text = current_text()
+		pcall(vim.cmd.stopinsert)
+		if vim.api.nvim_win_is_valid(win) then
+			vim.api.nvim_win_close(win, true)
+		end
+		vim.schedule(function()
+			on_done(choice, text)
+		end)
+	end
+
+	local function need_text()
+		if not current_text() then
+			vim.notify("pi: nothing typed yet — <C-s> sends, <C-e> moves to pi, <Esc> (normal mode) exits", vim.log.levels.WARN, { title = "pi" })
+			return true
+		end
+		return false
+	end
+
+	local modes = { "i", "n", "v" }
+	vim.keymap.set(modes, "<C-s>", function()
+		if need_text() then
+			return
+		end
+		finish("send")
+	end, { buffer = buf })
+	vim.keymap.set(modes, "<C-e>", function()
+		if need_text() then
+			return
+		end
+		finish("draft")
+	end, { buffer = buf })
+	-- Esc in normal mode closes the prompt without sending. In insert/visual
+	-- mode <Esc> keeps its default behaviour (→ normal mode) so the prompt can
+	-- be edited vim-style: Esc → normal, v → visual, dd/cw/p, …
+	vim.keymap.set("n", "<Esc>", function()
+		finish(nil)
+	end, { buffer = buf })
+	vim.keymap.set({ "n", "v" }, "<CR>", function()
+		if need_text() then
+			return
+		end
+		finish("send")
+	end, { buffer = buf })
+
+	-- Cancel if the window is closed by any other means (:q, <C-w>q, …).
+	vim.api.nvim_create_autocmd("WinClosed", {
+		pattern = tostring(win),
+		once = true,
+		callback = function()
+			finish(nil)
+		end,
+	})
+
+	vim.cmd.startinsert()
+end
+
 function M.explain(visual)
-	M.send("explain", nil, visual)
+	local sel = capture(visual)
+	if not sel then
+		return
+	end
+	send_payload("explain", nil, sel)
 end
 
 function M.refactor(visual)
-	M.send("refactor", nil, visual)
-end
-
-function M.tests(visual)
-	M.send("tests", nil, visual)
+	local sel = capture(visual)
+	if not sel then
+		return
+	end
+	vim.ui.input({ prompt = "Refactor note (empty = just refactor): " }, function(value)
+		if value == nil then
+			return -- cancelled
+		end
+		send_payload("refactor", value ~= "" and value or nil, sel)
+	end)
 end
 
 function M.ask(visual)
-	vim.ui.input({ prompt = "Ask pi about the selection: " }, function(value)
-		if value and value ~= "" then
-			M.send("custom", value, visual)
+	local sel = capture(visual)
+	if not sel then
+		return
+	end
+	prompt_window(function(chosen, typed)
+		if chosen == "send" then
+			send_payload("custom", typed, sel)
+		elseif chosen == "draft" then
+			-- Hand-off: selection + everything typed so far lands in pi's
+			-- editor, unsent, so the prompt can be finished there.
+			send_payload("draft", typed, sel)
 		end
 	end)
 end
 
 function M.draft(visual)
-	M.send("draft", nil, visual)
+	local sel = capture(visual)
+	if not sel then
+		return
+	end
+	send_payload("draft", nil, sel)
 end
 
 return M
