@@ -37,7 +37,7 @@ alias nv="nvim"
 
 # tmux session manager — only from plain terminals, no-op inside tmux
 function tm
-    set -q TMUX; or ~/scripts/tmux_session_manager.sh
+    set -q TMUX; or ~/scripts/tmux_session_manager.py
 end
 
 # lauch lazygit
