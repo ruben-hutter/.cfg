@@ -50,7 +50,7 @@ function world(verdict: Verdict | null = { category: "CODE", reasoningHeavy: fal
         health,
         judge: async (prompt: string) => {
             judged.push(prompt);
-            return verdict ? { verdict, judge: { provider: FHNW, id: "d3-ultra" }, ms: 5 } : undefined; // a null verdict: no judge answers
+            return verdict ? { verdict, judge: { provider: "openrouter", id: "perplexity/pplx-decider-v1.3:free" }, ms: 5 } : undefined; // a null verdict: no judge answers
         },
     };
     return { deps, health, catalog, judged, advance: (ms: number) => void (clock.t += ms) };
@@ -80,7 +80,7 @@ test("a retry after SwissAI became unreachable fails over to z.ai, not to anothe
     const first = await decide(request("user"), w.deps);
     assert.equal(name(first.model), "swissai/DeepSeek-V4.1-Flash-1214");
     assert.equal(first.state?.tier, "CODE");
-    assert.equal(first.state?.judgedBy, "fhnw-cybersec/d3-ultra"); // which classifier sorted it, for /route
+    assert.equal(first.state?.judgedBy, "openrouter/perplexity/pplx-decider-v1.3:free"); // which classifier sorted it, for /route
 
     // What message_end does when the request times out.
     w.health.recordFailure(DEEPSEEK, classifyFailure(CONNECT_TIMEOUT));
@@ -207,7 +207,7 @@ test("when everything is paused the router says so instead of hanging", async ()
     }
     await assert.rejects(decide(request("user"), w.deps), (error: unknown) => {
         assert.ok(error instanceof NoRoute && error.tier === "CODE", "names the tier that ran empty");
-        assert.equal(error.sort.judgedBy, "fhnw-cybersec/d3-ultra", "and keeps the judge that sorted it");
+        assert.equal(error.sort.judgedBy, "openrouter/perplexity/pplx-decider-v1.3:free", "and keeps the judge that sorted it");
         return /every provider is down or paused/.test(error.message);
     });
 });
@@ -398,13 +398,13 @@ test("/route shows judges with their pauses, the last decision, and the last run
                 { target: KIMI_MX, failure: classifyFailure(CONNECT_TIMEOUT) },
             ],
         },
-        judgeState: (judge) => (judge.id.includes("pplx") ? "ok" : judge.id.includes("nemotron") ? "not free" : "gone"),
+        judgeState: (judge) => (judge.id.includes("pplx") ? "ok" : "not free"),
     });
     const text = lines.join("\n");
     assert.match(text, /zai ✓\s+swissai ✓\s+fhnw-cybersec ✓/); // a rate-limited judge pauses the judge, not the provider
     assert.match(text, /▶ code\s/);
     assert.match(text, /code\s+.*swissai\/RCP-AIaaS\/DeepSeek-V4\.1-Flash-1214 → swissai\/CSCS-Inference\/DeepSeek-V4\.1-Flash-1214/);
-    assert.match(text, /judges\s+✗ openrouter\/pplx-decider-v1\.3:free \(HTTP 429, paused 30 s\) → ✗ openrouter\/nemotron-3\.5-decision-8b:free \(not free\) → ✗ fhnw-cybersec\/d3-ultra \(gone\)/); // paused, paid, unlisted
+    assert.match(text, /judges\s+✗ openrouter\/pplx-decider-v1\.3:free \(HTTP 429, paused 30 s\) → ✗ openrouter\/nemotron-3\.5-decision-8b:free \(not free\)/); // paused, paid
     assert.match(text, /last decision\s+code, sorted by openrouter\/pplx-decider-v1\.3:free in 0\.2 s/);
     assert.match(text, /last run\s+.*\(2 failed attempts, code tier\)/);
     assert.match(statusLines({ health: w.health, catalog: w.catalog, last: undefined, lastFailed: undefined, judgeState: () => "ok" }).at(-1) ?? "", /no failed run to retry/);
@@ -435,7 +435,6 @@ test("a compaction summary avoids a paused flash", async () => {
 
 const PPLX_ID = "perplexity/pplx-decider-v1.3:free";
 const NEMOTRON_ID = "nvidia/nemotron-3.5-decision-8b:free";
-const D3_ID = "d3-ultra";
 const FREE = { input: 0, output: 0 };
 
 /** A registry whose classifiers answer however `respond` says, recording the calls. */
@@ -443,7 +442,6 @@ function registry(calls: string[], respond: (id: string, signal: AbortSignal) =>
     const listed = new Map([
         [`openrouter/${PPLX_ID}`, { provider: "openrouter", id: PPLX_ID, cost: prices[PPLX_ID] ?? FREE }],
         [`openrouter/${NEMOTRON_ID}`, { provider: "openrouter", id: NEMOTRON_ID, cost: prices[NEMOTRON_ID] ?? FREE }],
-        [`fhnw-cybersec/${D3_ID}`, { provider: "fhnw-cybersec", id: D3_ID, cost: prices[D3_ID] ?? FREE }],
     ]);
     return {
         modelRegistry: {
@@ -461,10 +459,10 @@ const codeAnswer = {
     answers: { task: { type: "choice", choice: "CODE", probabilities: { CODE: 0.9 } }, reasoning: { type: "bool", probability: 0.2 } },
 };
 
-test("the judge order is: the free OpenRouter deciders first, d3-ultra last", () => {
+test("the judge order is: the free OpenRouter deciders, pplx-decider first", () => {
     assert.deepEqual(
         JUDGES.map((judge) => `${judge.provider}/${judge.id}`),
-        ["openrouter/" + PPLX_ID, "openrouter/" + NEMOTRON_ID, "fhnw-cybersec/" + D3_ID],
+        ["openrouter/" + PPLX_ID, "openrouter/" + NEMOTRON_ID],
     );
 });
 

@@ -3,7 +3,6 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { classifyFailure, type CircuitBreaker, type Failure, type Target } from "./health.ts";
-import { FHNW } from "./table.ts";
 
 export type Category = "SIMPLE" | "COMPLEX" | "CODE" | "CYBERSEC";
 
@@ -28,15 +27,13 @@ const SLOW: Failure = { kind: "overloaded", scope: "model", detail: "timeout" };
 // Free decision models only: sorting a prompt must never cost money.
 //
 // Measured on 2026-12-17 with the router's own question on 16 labelled
-// prompts: the OpenRouter deciders answered in ~0.2 s, d3-ultra on FHNW in
-// ~7 s (and rate-limits under a burst). perplexity/pplx-decider-v1.3 sent
-// every prompt to the same model as d3-ultra did. So: that one first, then a
-// different vendor, then a different provider — an outage or a rate limit on
-// one free tier does not take the next one down with it.
+// prompts: both OpenRouter deciders answered in ~0.2 s. Two different
+// vendors, so an outage or a rate limit on one free tier does not take the
+// other down with it. (d3-ultra on FHNW used to judge third; its deployment
+// no longer shows up in FHNW's catalog.)
 export const JUDGES: readonly Target[] = [
     { provider: OPENROUTER, id: "perplexity/pplx-decider-v1.3:free" },
     { provider: OPENROUTER, id: "nvidia/nemotron-3.5-decision-8b:free" },
-    { provider: FHNW, id: "d3-ultra" },
 ];
 
 /** Whether the catalog lists a model at no charge. An unknown price does not count as free. */

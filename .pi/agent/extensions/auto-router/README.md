@@ -43,12 +43,11 @@ Tool follow-ups stay on the model that is answering (prompt cache) while its
 provider is healthy. Cybersecurity keywords and prompts up to 160 characters
 skip the judge; everything else is sorted by the first healthy classifier —
 `openrouter/perplexity/pplx-decider-v1.3:free`, then
-`openrouter/nvidia/nemotron-3.5-decision-8b:free`, then `fhnw-cybersec/d3-ultra` —
+`openrouter/nvidia/nemotron-3.5-decision-8b:free` —
 into SIMPLE, COMPLEX, CODE or CODE_REASONING. Judges must be listed at no
 charge: one with a price, or an unknown price, is never asked and shows as
-such in `/route`. Measured on 2026-12-17 on 16 labelled prompts: the
-OpenRouter deciders answered in about 0.2 s, d3-ultra in about 7 s, and
-pplx-decider-v1.3 sent every prompt to the same model as d3-ultra did. `/route`
+such in `/route`. Measured on 2026-12-17 on 16 labelled prompts: both
+OpenRouter deciders answered in about 0.2 s. `/route`
 shows which judge sorted the last turn and how long it took. A judge that
 fails, is rate-limited, or misses the 8 s deadline is paused for 30 s and the
 next one answers. (OpenRouter's free models are rate-limited by OpenRouter's
